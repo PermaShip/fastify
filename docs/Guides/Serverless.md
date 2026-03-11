@@ -263,6 +263,38 @@ curl -X POST https://$GOOGLE_REGION-$GOOGLE_PROJECT.cloudfunctions.net/me \
 {"message":"Hello Fastify!"}
 ```
 
+### Separating API Endpoints in Analytics
+
+When you deploy a multi-route Fastify app as a single Cloud Function, all
+route traffic appears under one function name in Cloud Console. Google
+Cloud Functions treats the entire deployment as one unit, so analytics
+such as invocation counts, error rates, and latency are aggregated across
+all routes with no per-endpoint breakdown.
+
+Fastify uses [pino](https://getpino.io/) for structured logging. With
+`logger: true` set on the Fastify instance (as shown in the [Creation of
+Fastify instance](#creation-of-fastify-instance) section), every completed
+request emits a JSON log entry to Cloud Logging that includes the `url`,
+`method`, `statusCode`, and `responseTime` fields.
+
+You can filter Cloud Logging to a specific route with a query like:
+
+```text
+resource.type="cloud_function"
+resource.labels.function_name="fastifyFunction"
+jsonPayload.url="/hello"
+jsonPayload.method="POST"
+```
+
+From these filtered log entries you can create
+[log-based metrics](https://cloud.google.com/logging/docs/logs-based-metrics)
+in Cloud Logging and build per-route dashboards in Google Cloud Monitoring.
+
+For teams that require native per-route analytics without manual log
+filtering, consider [Google Cloud Run](#google-cloud-run) as an alternative.
+Cloud Run deploys your Fastify app as a container and exposes per-path
+request metrics in Cloud Console out of the box.
+
 ### References
 - [Google Cloud Functions - Node.js Quickstart
   ](https://cloud.google.com/functions/docs/quickstart-nodejs)
